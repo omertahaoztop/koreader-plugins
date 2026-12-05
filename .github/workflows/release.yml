@@ -1,0 +1,27 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y luajit zip
+      - name: Tests
+        run: for t in tests/*_test.lua; do TZ=Europe/Berlin luajit "$t"; done
+      - name: Package one zip per plugin
+        run: |
+          mkdir -p dist
+          for d in *.koplugin; do
+            (cd "$(dirname "$d")" && zip -qr "$OLDPWD/dist/${d%.koplugin}.zip" "$d")
+          done
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.zip
